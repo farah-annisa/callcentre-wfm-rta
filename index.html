@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Call-centre WFM &amp; RTA dashboard</title>
+  <meta name="description" content="Interval service level, Erlang C staffing and forecast-vs-actual deviations for PwC's call-centre dataset.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div>
+        <p class="eyebrow">Workforce management &middot; real-time analysis</p>
+        <h1>Call-centre WFM &amp; RTA dashboard</h1>
+        <p class="sub" id="subtitle">PwC Switzerland's call-centre dataset (Forage): 5,000 calls from 1 January to 31 March 2021, five topics treated as skills, eight agents.</p>
+      </div>
+      <nav class="links" aria-label="Project links">
+        <a id="repo-link" href="https://github.com/Farah-Annisa/callcentre-wfm-rta">Code and method on GitHub</a>
+        <a id="xlsm-link" href="https://github.com/Farah-Annisa/callcentre-wfm-rta/raw/main/excel/WFM_Daily_Report.xlsm">Excel macro workbook</a>
+        <button class="btn" id="theme-toggle" type="button" aria-label="Switch colour theme">Theme</button>
+      </nav>
+    </header>
+
+    <form class="filters" id="filters" aria-label="Filters" onsubmit="return false">
+      <div class="date-step">
+        <label for="date">Date</label>
+        <button class="btn" type="button" id="prev-day" aria-label="Previous day">&#8249;</button>
+        <select id="date"></select>
+        <button class="btn" type="button" id="next-day" aria-label="Next day">&#8250;</button>
+      </div>
+      <label for="skill">Skill <select id="skill"></select></label>
+      <details class="assumptions" id="assumptions">
+        <summary class="btn">SLA and assumptions</summary>
+        <div class="assumption-panel">
+          <label>SL target (%) <input type="number" id="in-sl" min="1" max="99" step="1"></label>
+          <label>Answer within (s) <input type="number" id="in-slsec" min="1" max="600" step="1"></label>
+          <label>After-call work (s) <input type="number" id="in-acw" min="0" max="900" step="5"></label>
+          <label>Shrinkage (%) <input type="number" id="in-shrink" min="0" max="80" step="1"></label>
+          <label>Max occupancy (%) <input type="number" id="in-occ" min="10" max="100" step="1"></label>
+          <label>Variance tolerance (%) <input type="number" id="in-tol" min="1" max="100" step="1"></label>
+          <p>Every number on the page is recalculated in your browser when you change these. The dataset has no wrap time, shifts or shrinkage, so ACW and shrinkage are assumptions. <button class="btn" type="button" id="reset">Reset to project defaults</button></p>
+        </div>
+      </details>
+      <span class="status-line" id="status-line" aria-live="polite"></span>
+    </form>
+
+    <section id="glance" aria-labelledby="glance-h">
+      <h2 id="glance-h">Day at a glance</h2>
+      <p class="lede" id="plan-line"></p>
+      <div class="tiles" id="tiles"></div>
+    </section>
+
+    <section id="intraday" aria-labelledby="intraday-h">
+      <h2 id="intraday-h">Intraday: 30-minute intervals</h2>
+      <p class="lede">What a real-time analyst watches through the day. Erlang C gives the agents each interval needed to answer <span class="js-sla">80% of calls in 20 seconds</span>, on the plan and on the calls that actually arrived.</p>
+      <div class="grid3">
+        <figure class="card">
+          <figcaption>Calls: actual vs plan</figcaption>
+          <p class="caption-sub">Calls offered per interval</p>
+          <div class="chart-box"><canvas id="chart-calls" role="img" aria-label="Calls offered per interval, actual compared with plan"></canvas></div>
+        </figure>
+        <figure class="card">
+          <figcaption>Service level and abandon rate</figcaption>
+          <p class="caption-sub">Share of calls offered in each interval</p>
+          <div class="chart-box"><canvas id="chart-sl" role="img" aria-label="Service level and abandon rate per interval against the target"></canvas></div>
+        </figure>
+        <figure class="card">
+          <figcaption>Agents: Erlang C need vs agents taking calls</figcaption>
+          <p class="caption-sub">Agents per interval</p>
+          <div class="chart-box"><canvas id="chart-agents" role="img" aria-label="Agents needed by Erlang C on the plan and on actual calls, against agents who took calls"></canvas></div>
+        </figure>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>Interval detail <span class="caption-sub" id="interval-caption"></span></h3>
+        <div class="table-wrap"><table id="interval-table"></table></div>
+        <p class="note">This table holds every value in the three charts above. Flags compare the agents Erlang C needed for the calls that arrived with the agents the plan needed: UNDER means the interval needed more agents than planned, OVER fewer. Active agents counts the distinct agents who took at least one call in the interval.</p>
+      </div>
+    </section>
+
+    <section id="plan" aria-labelledby="plan-h">
+      <h2 id="plan-h">Forecast vs actual: deviations from plan</h2>
+      <p class="lede" id="plan-lede">The plan is published every Sunday for the next Monday to Sunday: the same-weekday average of the previous four weeks, spread across the day by the intraday profile, with mean talk time as the planned AHT. Click a bar to open that day.</p>
+      <div class="tiles" id="accuracy-tiles"></div>
+      <div class="grid2">
+        <figure class="card">
+          <figcaption>Calls vs plan, by day</figcaption>
+          <p class="caption-sub">Actual minus plan, as a share of plan</p>
+          <ul class="legend" id="legend-volume"></ul>
+          <div class="chart-box"><canvas id="chart-volume" role="img" aria-label="Daily call volume deviation from plan"></canvas></div>
+        </figure>
+        <figure class="card">
+          <figcaption>AHT vs plan, by day</figcaption>
+          <p class="caption-sub">Actual minus planned handle time, as a share of plan</p>
+          <ul class="legend" id="legend-aht"></ul>
+          <div class="chart-box"><canvas id="chart-aht" role="img" aria-label="Daily average handle time deviation from plan"></canvas></div>
+        </figure>
+      </div>
+      <details class="card" style="margin-top:16px">
+        <summary>Weekly and daily deviation tables</summary>
+        <h3>By week</h3>
+        <div class="table-wrap"><table id="weekly-table"></table></div>
+        <h3 style="margin-top:16px">By day</h3>
+        <div class="table-wrap"><table id="daily-table"></table></div>
+      </details>
+    </section>
+
+    <section id="skills" aria-labelledby="skills-h">
+      <h2 id="skills-h">Skills: each topic as its own queue</h2>
+      <p class="lede">These two views compare skills with each other, so they always show all five topics; the skill you picked is highlighted.</p>
+      <div class="grid2">
+        <div class="card">
+          <h3>Skill by interval, all 90 days</h3>
+          <div class="heat-controls">
+            <div class="seg" role="group" aria-label="Heatmap measure">
+              <button type="button" data-metric="calls" aria-pressed="true">Calls per day</button>
+              <button type="button" data-metric="sl" aria-pressed="false">Service level</button>
+              <button type="button" data-metric="abandon" aria-pressed="false">Abandon rate</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table class="heat" id="heatmap"></table></div>
+          <div class="scale" id="heat-scale"></div>
+        </div>
+        <div class="card">
+          <h3>One shared queue or five separate ones?</h3>
+          <div class="tiles" id="pool-tiles"></div>
+          <p class="note" id="pool-note"></p>
+          <h3 style="margin-top:16px">Skill view for the selected day</h3>
+          <div class="table-wrap"><table id="skill-table"></table></div>
+          <p class="note">Peak need: Erlang C agents in the busiest interval, plan / actual. Each skill is sized as its own queue.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="findings-section" aria-labelledby="findings-h">
+      <h2 id="findings-h">What a real-time analyst would take from this</h2>
+      <div class="card"><ol class="findings" id="findings"></ol></div>
+    </section>
+
+    <section class="method" aria-labelledby="method-h">
+      <details class="card">
+        <summary id="method-h">Method, definitions and data caveats</summary>
+        <h3>Definitions</h3>
+        <ul>
+          <li><strong>Service level</strong> = calls answered within the threshold &divide; calls offered. Abandoned calls count against it (the strict convention), because the data has no abandon time.</li>
+          <li><strong>Abandon rate</strong> = unanswered calls &divide; calls offered. <strong>ASA</strong> = mean speed of answer of answered calls. <strong>AHT</strong> = talk time + after-call work (ACW is an assumption, 0 s by default).</li>
+          <li><strong>Skill</strong> = the call's topic. The centre-level view pools all five skills into one queue.</li>
+          <li><strong>Interval</strong> = 30 minutes from 09:00. Fourteen calls stamped exactly 18:00:00 join the 17:30 interval.</li>
+        </ul>
+        <h3>Erlang C staffing</h3>
+        <p>Traffic A = calls &times; AHT &divide; 1,800 s. Erlang C gives the chance a call waits with N agents; service level = 1 &minus; C(N) &times; e<sup>&minus;(N&minus;A)&middot;t/AHT</sup>. The agents needed are the smallest N that meets the SLA with occupancy at or below the cap. Heads to schedule = agents needed &divide; (1 &minus; shrinkage), rounded up. If no call was answered in an interval, its actual workload is sized with that skill's AHT for the day.</p>
+        <h3>Forecast accuracy</h3>
+        <p>WAPE = sum of |actual &minus; plan| &divide; sum of actual. With about three calls per interval, randomness alone causes large errors, so each WAPE sits next to a noise floor: the error a perfect forecast of the mean would still show. Calls in this dataset arrive in pairs with identical timestamps (94% of timestamps carry exactly two calls), which doubles interval variance, so the floor uses paired arrivals.</p>
+        <h3>Data caveats</h3>
+        <ul>
+          <li>The dataset is synthetic: arrivals are flat across hours and weekdays, talk time is uniform from 30 to 420 s and speed of answer is uniform from 10 to 125 s. Real centres show strong intraday and weekday seasonality; the method stays the same.</li>
+          <li>There are no shift, login or adherence records, so "active agents" means agents who took at least one call in the interval. It is a lower bound on agents logged in.</li>
+          <li>The plan starts on Monday 1 February 2021, because it needs four full weeks of history.</li>
+        </ul>
+      </details>
+    </section>
+
+    <footer>
+      Built by Farah Norhisham &middot; Data: PwC Switzerland's Power BI job simulation on Forage, Task 1 (Call Centre Trends) &middot;
+      Numbers are computed in your browser by <code>assets/wfm.js</code>, which is tested against the Python pipeline.
+    </footer>
+  </div>
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+
+  <script src="assets/vendor/chart.umd.min.js"></script>
+  <script src="assets/data.js"></script>
+  <script src="assets/wfm.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

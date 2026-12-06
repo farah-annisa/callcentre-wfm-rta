@@ -1,0 +1,13 @@
+level,skill,periods,avg_plan_calls,avg_actual_calls,wape,bias,within_tolerance_share,poisson_floor_wape,paired_arrival_floor_wape
+30-min interval,All skills,1062,3.1723,3.0395,0.6527,-0.0419,0.1055,0.4464,0.6348
+30-min interval,Admin Support,1062,0.6304,0.613,1.1573,-0.0276,0.0207,1.0402,1.4384
+30-min interval,Contract related,1062,0.6222,0.596,1.1826,-0.042,0.0075,1.0502,1.445
+30-min interval,Payment related,1062,0.6415,0.6092,1.1547,-0.0503,0.0141,1.0333,1.434
+30-min interval,Streaming,1062,0.6481,0.6026,1.1379,-0.0701,0.0169,1.0275,1.4297
+30-min interval,Technical Support,1062,0.6302,0.6186,1.1261,-0.0183,0.0056,1.0445,1.4421
+Day,All skills,59,57.1017,54.7119,0.1695,-0.0419,0.5085,0.1055,0.1491
+Day,Admin Support,59,11.3475,11.0339,0.2942,-0.0276,0.3559,0.2357,0.3335
+Day,Contract related,59,11.1991,10.7288,0.3448,-0.042,0.3051,0.2377,0.3362
+Day,Payment related,59,11.5466,10.9661,0.3257,-0.0503,0.322,0.2341,0.3305
+Day,Streaming,59,11.6653,10.8475,0.2957,-0.0701,0.3559,0.2329,0.3293
+Day,Technical Support,59,11.3432,11.1356,0.3109,-0.0183,0.2712,0.2362,0.3343

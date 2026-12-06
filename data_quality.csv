@@ -1,0 +1,15 @@
+check,result,note
+Rows,5000,One row per call
+Unique call IDs,5000,Should equal rows
+Days covered,90,"01 Jan 2021 to 31 Mar 2021, every day"
+Agents,8,"Becky, Dan, Diane, Greg, Jim, Joe, Martha, Stewart"
+Skills (topics),5,"Admin Support, Contract related, Payment related, Streaming, Technical Support"
+Unanswered (abandoned) calls,946,18.9% of offered
+Speed of answer blank exactly when unanswered,True,Abandoned calls carry no wait time
+Talk time blank exactly when unanswered,True,
+Unanswered calls marked Resolved = Y,0,Consistent: abandoned calls are never marked resolved
+Calls stamped exactly at closing time,14,Assigned to the last interval (17:30)
+Calls outside opening hours,0,09:00 to 18:00
+Calls sharing a timestamp with another call,4952,"Calls arrive in identical-time pairs, a sign the data is synthetic"
+Speed of answer range (s),10 to 125,Answered calls only
+Talk time range (s),30 to 420,Used as AHT; the data has no wrap time

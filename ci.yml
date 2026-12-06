@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pipeline:
+    name: Pipeline, tests and dashboard check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install
+        run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Run the pipeline
+        run: python run_pipeline.py
+      - name: Tests (Erlang C, KPIs, forecast, VBA writer, dashboard engine)
+        run: pytest -v
+
+  excel-macro:
+    name: Run the VBA macro in LibreOffice
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LibreOffice and its Python bridge
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-calc python3-uno python3-pip
+      - name: Install Python packages for the system Python (the one that has uno)
+        run: /usr/bin/python3 -m pip install --user --break-system-packages -r requirements.txt pytest
+      - name: Build the workbook
+        run: /usr/bin/python3 run_pipeline.py
+      - name: Compare the macro's report with Python, cell by cell
+        run: /usr/bin/python3 -m pytest tests/test_excel_macro.py -v
