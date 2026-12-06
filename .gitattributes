@@ -1,0 +1,8 @@
+# .bas modules are stored with Windows line endings (CRLF), which the VBA editor needs
+# for File > Import; -text stops git from converting them
+*.bas -text diff
+*.xlsm binary
+*.xlsx binary
+*.png binary
+docs/assets/data.js linguist-generated=true
+docs/assets/vendor/** linguist-vendored=true

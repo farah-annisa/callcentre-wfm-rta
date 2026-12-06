@@ -1,0 +1,22 @@
+# Call-centre WFM settings. Change a value and re-run `python run_pipeline.py`.
+
+raw_file: "data/raw/01 Call-Center-Dataset.xlsx"
+
+# Operating hours and interval length
+open_time: "09:00"
+close_time: "18:00"
+interval_minutes: 30
+
+# Service level agreement: answer sl_target of offered calls within sl_seconds (80/20)
+sl_target: 0.80
+sl_seconds: 20
+abandon_target: 0.05
+
+# Staffing assumptions (the dataset has no wrap time, shifts or shrinkage)
+acw_seconds: 0          # after-call work added to talk time to get AHT
+shrinkage: 0.30         # breaks, training, absence: scheduled = required / (1 - shrinkage)
+max_occupancy: 0.85     # Erlang C sizing also keeps occupancy at or below this
+
+# Forecast ("the plan")
+forecast_weeks: 4             # history window: the last N full weeks before the plan week
+variance_tolerance: 0.15      # flag deviations from plan beyond +/-15%
